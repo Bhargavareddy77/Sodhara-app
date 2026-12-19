@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>J.A.R.V.I.S. v4 — Telugu &amp; English Live AI Assistant</title>
+
+  <link rel="manifest" href="./manifest.json" />
+  <meta name="theme-color" content="#040b16" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="J.A.R.V.I.S." />
+  <link rel="apple-touch-icon" href="./icons/icon-192.png" />
+
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top HUD Bar -->
+    <header class="hud-header">
+      <div class="brand">
+        <span class="status-dot" id="statusDot"></span>
+        <div>
+          <h1>J.A.R.V.I.S.</h1>
+          <p class="subtitle" id="statusLabel">STANDBY · READY</p>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <button id="installBtn" class="icon-btn hidden" title="Install App" aria-label="Install App">⬇</button>
+        <button id="langQuickBtn" class="lang-btn" title="Switch Language (English / Telugu)" aria-label="Switch Language">EN+తె</button>
+        <button id="muteBtn" class="icon-btn" title="Toggle Audio / Mute" aria-label="Toggle Audio">🔊</button>
+        <button id="tasksBtn" class="icon-btn" title="Tasks, Notes & Allowed Apps" aria-label="Workspace">☑</button>
+        <button id="settingsBtn" class="icon-btn" title="Settings" aria-label="Settings">⚙</button>
+      </div>
+    </header>
+
+    <!-- Live Telemetry Strip -->
+    <div class="telemetry-strip">
+      <span id="clockChip">--:--</span>
+      <span id="bridgeChip">📱 MOBILE / WEB</span>
+      <span id="volChip">VOL --%</span>
+    </div>
+
+    <!-- Arc Reactor Visualizer -->
+    <section class="reactor-stage" aria-label="Voice Assistant Orb">
+      <button id="orbButton" class="orb-trigger" aria-label="Tap to start or hold to speak">
+        <canvas id="reactorCanvas" width="260" height="260"></canvas>
+        <span class="orb-hint" id="orbHint">TAP TO START LIVE VOICE</span>
+      </button>
+
+      <!-- Active Live Call Controls -->
+      <div id="liveControls" class="live-controls hidden">
+        <button id="pttToggleBtn" class="pill-btn" title="Switch Hands-Free / Hold-to-Talk">🙌 Hands-Free</button>
+        <button id="micMuteBtn" class="pill-btn" title="Mute / Unmute Mic">🎙 Mic On</button>
+        <button id="interruptBtn" class="pill-btn" title="Stop JARVIS speaking">✋ Stop</button>
+        <button id="endLiveBtn" class="pill-btn danger-pill" title="Disconnect Live Voice">⏹ End</button>
+      </div>
+
+      <!-- Real-Time Oral Transcript Preview -->
+      <div id="liveCaption" class="live-caption hidden"></div>
+    </section>
+
+    <!-- Quick Action Chips -->
+    <section class="quick-chips" aria-label="Quick Commands">
+      <button class="chip" data-cmd="What is the live cricket score right now?">🏏 Cricket Score</button>
+      <button class="chip" data-cmd="తెలుగులో మాట్లాడు, నువ్వు ఎలా ఉన్నావు?">🗣 తెలుగు</button>
+      <button class="chip" data-cmd="Set volume to 30">🔊 Vol 30%</button>
+      <button class="chip" data-cmd="Play chill music on Spotify">🎵 Spotify</button>
+      <button class="chip" data-cmd="Latest tech and India news today">🌐 Live News</button>
+    </section>
+
+    <!-- Active Timers Bar -->
+    <div id="timersBar" class="timers-bar hidden"></div>
+
+    <!-- Conversation Log -->
+    <main id="chatLog" class="chat-log" aria-live="polite"></main>
+
+    <!-- Pending Camera Image Preview -->
+    <div id="imagePreviewBar" class="image-preview-bar hidden">
+      <img id="imagePreviewThumb" alt="Attached camera snapshot" />
+      <span>Image ready for Vision analysis</span>
+      <button id="clearImageBtn" class="text-btn" aria-label="Remove image">✕</button>
+    </div>
+
+    <!-- Bottom Input Dock -->
+    <footer class="input-dock">
+      <input type="file" id="cameraInput" accept="image/*" capture="environment" class="hidden" />
+      <button id="cameraBtn" class="dock-btn" title="Camera / Vision" aria-label="Take or upload a photo">📷</button>
+      <input
+        type="text"
+        id="textInput"
+        placeholder="Ask in English or తెలుగు · Cricket · Volume · Spotify..."
+        autocomplete="off"
+        enterkeyhint="send"
+      />
+      <button id="sendBtn" class="dock-btn send-btn" title="Send" aria-label="Send message">➤</button>
+    </footer>
+  </div>
+
+  <!-- Settings Modal -->
+  <div id="settingsModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="settingsTitle">J.A.R.V.I.S. v4 Configuration</h2>
+        <button class="icon-btn close-modal" data-close="settingsModal" aria-label="Close">✕</button>
+      </div>
+      <div class="modal-body">
+        <label class="field">
+          <span>Your Name / Title</span>
+          <input type="text" id="userNameInput" placeholder="Bhargav / Sir" />
+        </label>
+
+        <label class="field">
+          <span>Language Mode (Speak &amp; Reply)</span>
+          <select id="languageModeSelect">
+            <option value="bilingual">🌐 English + తెలుగు (Auto-Switch &amp; Tenglish — Recommended)</option>
+            <option value="telugu">🗣 తెలుగు Only (Always Speak in Telugu)</option>
+            <option value="english">🇬🇧 English Only (Indian English)</option>
+          </select>
+        </label>
+
+        <label class="field">
+          <span>Voice &amp; AI Engine</span>
+          <select id="providerSelect">
+            <option value="gemini-live">⚡ Gemini Live Voice (Real-Time Oral — Recommended)</option>
+            <option value="gemini-rest">Gemini Fast Streaming (Text + Sentence TTS)</option>
+            <option value="groq">Groq Fast Streaming (Free Tier Llama)</option>
+            <option value="builtin">Built-in Offline Tools Only (No API Key)</option>
+          </select>
+        </label>
+
+        <div id="apiKeyGroup" class="field">
+          <span>API Key (Stored Locally on This Device Only)</span>
+          <input type="password" id="apiKeyInput" placeholder="Paste your free Gemini or Groq API key..." autocomplete="off" />
+          <small id="apiKeyHelp" class="hint-text"></small>
+        </div>
+
+        <div id="liveModelGroup" class="field">
+          <span>Gemini Live Model (Click "Test Key" to auto-detect)</span>
+          <select id="liveModelSelect">
+            <option value="gemini-live-1">gemini-live-1 (Recommended — Supports Telugu &amp; English)</option>
+            <option value="gemini-3.1-flash-live-preview">gemini-3.1-flash-live-preview</option>
+            <option value="gemini-4-live">gemini-4-live</option>
+            <option value="custom">Custom Model ID</option>
+          </select>
+          <input type="text" id="customLiveModelInput" class="hidden" placeholder="Exact model ID (e.g. gemini-live-1)" />
+        </div>
+
+        <div id="liveVoiceGroup" class="field">
+          <span>Gemini Native Voice</span>
+          <select id="liveVoiceSelect">
+            <option value="Charon">Charon (Deep, Calm — Classic J.A.R.V.I.S.)</option>
+            <option value="Fenrir">Fenrir (Crisp, Authoritative)</option>
+            <option value="Orus">Orus (Steady Male)</option>
+            <option value="Puck">Puck (Upbeat, Quick)</option>
+            <option value="Kore">Kore (Clear Female)</option>
+            <option value="Aoede">Aoede (Warm Female)</option>
+            <option value="Zephyr">Zephyr (Bright)</option>
+          </select>
+        </div>
+
+        <div id="pacingGroup" class="field">
+          <span>Oral Turn Pacing (Wait After You Stop Speaking)</span>
+          <select id="pacingSelect">
+            <option value="balanced">Balanced (850ms) — Best Accuracy</option>
+            <option value="quick">Quick (600ms) — Fastest Reply</option>
+            <option value="patient">Patient (1250ms) — Best for Long Questions</option>
+          </select>
+        </div>
+
+        <label class="toggle-field" id="echoGuardWrap">
+          <span>Echo Guard (Stops Speaker Output Looping Into Mic)</span>
+          <input type="checkbox" id="echoGuardToggle" checked />
+        </label>
+
+        <label class="toggle-field" id="webSearchToolWrap">
+          <span>Live Internet &amp; Cricket Search Tool (Uses Free REST Search — No 1011!)</span>
+          <input type="checkbox" id="webSearchToolToggle" checked />
+        </label>
+
+        <div id="restModelGroup" class="field">
+          <span>Search &amp; Streaming Model ID</span>
+          <input type="text" id="modelInput" placeholder="gemini-3.8-flash" />
+          <small class="hint-text">Used for real-time internet search, live cricket scores, and streaming fallback.</small>
+        </div>
+
+        <div id="iosShortcutGroup" class="field">
+          <span>Optional iPhone Volume Shortcut Name (Free Apple Shortcuts)</span>
+          <input type="text" id="iosVolShortcutInput" placeholder="e.g. JarvisVolume (leave blank to adjust app volume)" />
+          <small class="hint-text">On laptop, system volume works automatically. On iPhone, create a 1-step Apple Shortcut named "JarvisVolume" (Set Volume to Shortcut Input) for hardware volume.</small>
+        </div>
+
+        <div id="browserVoiceGroup" class="field hidden">
+          <span>Browser Fallback Voice</span>
+          <select id="voiceSelect"></select>
+        </div>
+
+        <div id="testResultBox" class="test-result hidden"></div>
+
+        <div class="modal-actions">
+          <button id="testConnBtn" class="secondary-btn">Test Key</button>
+          <button id="clearChatBtn" class="secondary-btn">Clear Chat</button>
+          <button id="saveSettingsBtn" class="primary-btn">Save Config</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Workspace Modal (Tasks / Notes / Allowed Apps / Memory) -->
+  <div id="tasksModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="tasksTitle">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="tasksTitle">Workspace · Commands &amp; Apps</h2>
+        <button class="icon-btn close-modal" data-close="tasksModal" aria-label="Close">✕</button>
+      </div>
+      <div class="tab-bar">
+        <button class="tab-btn active" data-tab="tasksTab">Tasks</button>
+        <button class="tab-btn" data-tab="notesTab">Notes</button>
+        <button class="tab-btn" data-tab="appsTab">Allowed Apps</button>
+        <button class="tab-btn" data-tab="memoryTab">Memory</button>
+      </div>
+      <div class="modal-body">
+        <div id="tasksTab" class="tab-panel">
+          <div class="task-add-row">
+            <input type="text" id="newTaskInput" placeholder="Add a reminder or task..." />
+            <button id="addTaskBtn" class="primary-btn">Add</button>
+          </div>
+          <ul id="taskList" class="task-list"></ul>
+        </div>
+
+        <div id="notesTab" class="tab-panel hidden">
+          <div class="note-editor">
+            <input type="text" id="noteTitleInput" placeholder="Note / File title (e.g., notes.txt)" />
+            <textarea id="noteContentInput" rows="3" placeholder="Content..."></textarea>
+            <button id="addNoteBtn" class="primary-btn">Save Note</button>
+          </div>
+          <ul id="noteList" class="task-list"></ul>
+        </div>
+
+        <div id="appsTab" class="tab-panel hidden">
+          <p class="hint-text" id="bridgeAppsInfo">Add web links or mobile shortcuts (like <code>spotify://</code> or <code>shortcuts://run-shortcut?name=NextSong</code>).</p>
+          <div class="note-editor">
+            <input type="text" id="customAppName" placeholder="Voice name (e.g., cricbuzz or jiosaavn)" />
+            <input type="text" id="customAppUrl" placeholder="URL or URI (e.g., https://www.cricbuzz.com)" />
+            <button id="addCustomAppBtn" class="primary-btn">Add Allowed App</button>
+          </div>
+          <ul id="allowedAppsList" class="task-list"></ul>
+        </div>
+
+        <div id="memoryTab" class="tab-panel hidden">
+          <ul id="memoryList" class="task-list"></ul>
+          <p class="hint-text">Say "Remember that..." (or "గుర్తుంచుకో...") to save facts here.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="./live-client.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>
